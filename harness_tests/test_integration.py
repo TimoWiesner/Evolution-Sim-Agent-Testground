@@ -275,9 +275,10 @@ class Integration(Base):
    self.assertTrue(core.final_evaluation(self.run_,self.s,again=True))
    self.s['tasks']['TASK-001']['status']='ACTIVE'
    self.assertIsNone(core.final_evaluation(self.run_,self.s))   # work can still go on
-  self.assertEqual(calls[0][0],'final');self.assertEqual(len(calls[0][1]),28);self.assertEqual(len(calls),2)
+  self.assertEqual(calls[0][0],'final');self.assertEqual(len(calls[0][1]),29);self.assertEqual(len(calls),2)
   row=core.summarize(core.read(self.run_.meta),self.s)
   self.assertEqual((row['blocked_review_gaps'],row['blocked_errors']),(1,1))
+  self.assertEqual((row['showcase']['task'],row['showcase']['status'],row['showcase']['phases']),('TASK-029','DONE',0))
   self.assertIn('2 (1 review, 1 error)',core.comparison_markdown([row]))
  def test_evaluation_is_recorded_and_compared(self):
   self.assertIsNone(core.evaluate_run(self.run_,self.s,'TASK-001'))

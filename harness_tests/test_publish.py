@@ -42,6 +42,9 @@ class PublishTests(unittest.TestCase):
    self.assertEqual(names[:2],['main.png','charts-view.png']);self.assertEqual(len(names),publish.MAX_SCREENSHOTS)
    self.assertEqual(sorted(p.name for p in (d/'out').iterdir()),sorted(names))
    self.assertEqual(publish.collect_screenshots(d/'missing',d/'out'),[]);self.assertFalse((d/'out').exists())
+   (src/'motion.webp').write_bytes(b'RIFF\0\0\0\0WEBPVP8X'+b'x'*20);(src/'motion.gif').write_bytes(b'not a gif')
+   names=publish.collect_screenshots(src,d/'out')
+   self.assertEqual(names[-1],'motion.webp');self.assertEqual(len(names),publish.MAX_SCREENSHOTS+1)
   art={'build_ok':False,'screenshots':['main.png','charts-view.png']}
   md=publish.run_readme(REPORT,art,None,None)
   self.assertIn('![main](screenshots/main.png)',md);self.assertIn('![charts-view](screenshots/charts-view.png)',md)

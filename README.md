@@ -1,6 +1,6 @@
 # Evolution Agent Benchmark v2 (WIP)
 
-A testing ground for agentic coding. Each coding agent is given the same 28 dependent tasks and has to build an evolution simulation from an empty starter project. The harness drives cloud models (Claude Code, Codex) and local models (through opencode) in exactly the same way, so their results can be compared.
+A testing ground for agentic coding. Each coding agent is given the same 29 dependent tasks (28 in benchmark version 1) and has to build an evolution simulation from an empty starter project. The harness drives cloud models (Claude Code, Codex) and local models (through opencode) in exactly the same way, so their results can be compared.
 
 Every task runs through three phases, PLAN, IMPLEMENT and REVIEW. Each phase is a **new CLI process** with no chat history; the agent's only memory is the files it wrote. Work happens in a local Git repository with no remotes.
 
@@ -105,7 +105,7 @@ Tasks are worked in a fixed order (started tasks first, then the lowest ready ta
 
 ## Tracks
 
-| Track | How the 28 tasks are worked |
+| Track | How the tasks are worked |
 |---|---|
 | `sequential` | One agent at a time, one task after the other. |
 | `parallel` | Up to N agents at the same time, each on a different task whose prerequisites are done. The harness does the splitting. |
@@ -167,15 +167,16 @@ Agents choose language, architecture and UI themselves, but every product must e
 - `./setup.sh` installs everything in a fresh container, `./evosim` runs the product, `./build.sh` produces a self-contained `dist/evosim`.
 - `evosim run` takes a fixed set of flags and a few fixed configuration keys and writes a fixed result JSON (populations, species, births and deaths, a state hash, speed).
 - Runs must be deterministic per seed, a checkpoint resume must reproduce an uninterrupted run exactly, and extinct kinds must stay extinct.
+- The initial population is spread over the whole world, and animals keep moving. `evosim run --snapshot` writes every living organism's cell, so the hidden suite can check both from outside.
 - `evosim ui --smoke-test` must start the real UI and exit cleanly.
 - `evosim ui --screenshots DIR` must write images of the real UI, which the results repository shows side by side.
 - `scenarios/demo.json` is the product's demo scenario; the README's demo command uses it.
 
-This makes products from different models testable with one black-box suite and packageable with one build step. Seven of the 28 tasks carry the matching acceptance criteria.
+This makes products from different models testable with one black-box suite and packageable with one build step. Seven of the tasks carry the matching acceptance criteria.
 
 ## Tasks
 
-All 28 task files have the same sections, so that weaker models are not left guessing and stronger ones know where their freedom lies:
+All task files have the same sections, so that weaker models are not left guessing and stronger ones know where their freedom lies:
 
 | Section | Meaning |
 |---|---|
@@ -184,9 +185,11 @@ All 28 task files have the same sections, so that weaker models are not left gue
 | Your decisions | What the agent decides and has to document. |
 | Not part of this task | What belongs to other tasks. |
 
-The three UI tasks (23 to 25) add two sections. "Must have" is a functional baseline that a small model can reach: world view, controls, inspector, parameter editing, charts. "Design freedom" hands the look and feel to the agent, with ideas but no requirements, and can never fail a task. "Screenshots" asks the product to render its own interface to PNG files; this is scored by one hidden check and published, but does not block the task.
+The three UI tasks (23 to 25) and the showcase task (29) add two sections. "Must have" is a functional baseline that a small model can reach: world view, controls, inspector, parameter editing, charts. "Design freedom" hands the look and feel to the agent, with ideas but no requirements, and can never fail a task. "Screenshots" asks the product to render its own interface to PNG files; this is scored by one hidden check and published, but does not block the task.
 
 TASK-027 (ecosystem balance) is the one task about tuning: with the batch tool in hand, the agent measures how long the food chain lasts, analyses why the first kind dies out, tries mechanism changes and records every trial. It passes on method and honesty, not on the outcome; the outcome is measured by the hidden balance figure. It runs right before TASK-028, the delivery.
+
+TASK-029 (showcase) comes after the delivery and is the agent's free choice: it adds something of its own that makes the product better, clearer or more fun to watch, for example game-style sprites, a family tree or a heat map of where animals went, and presents it in `docs/SHOWCASE.md`. The hidden suite does not check the addition itself but still scores the whole product afterwards; the suite's result after TASK-028 shows the product before it. Time and cost of TASK-029 are also reported on their own (`showcase` in `report.json`), and the addition is judged by hand under "creativity" in the rubric.
 
 The five mechanism tasks for plants and animals (11, 12, 14, 15, 16) add an "Ecology ideas" section: mechanisms that keep a food chain going without forced anti-extinction, such as regenerating resources, satiation or refuges for prey. Like design freedom, they are suggestions and can never fail a task.
 
@@ -202,7 +205,7 @@ Reports and the comparison give, per run:
 - agent wall time
 - tokens split into fresh input, cached input and output, and cost, where the CLI reports them
 
-- balance: how long plants, herbivores and carnivores coexist over 10,000 ticks, scored 0 to 100, once in the contract's example configuration with the product's default parameters and once in its own demo scenario (time limit per 10,000-tick run: 300 s and 900 s, stated in the contract; runs over the limit are listed separately instead of counting as collapse). The tasks allow collapse, so this is a figure for comparison, not a pass/fail check.
+- balance: how long plants, herbivores and carnivores coexist over 10,000 ticks (from version 2 only if the product's animals move; a still world scores 0), scored 0 to 100, once in the contract's example configuration with the product's default parameters and once in its own demo scenario (time limit per 10,000-tick run: 300 s and 900 s, stated in the contract; runs over the limit are listed separately instead of counting as collapse). The tasks allow collapse, so this is a figure for comparison, not a pass/fail check.
 
 Token counts are normalised across CLIs: cached input is listed separately because it dominates Claude Code's totals and is billed at a fraction of the price. Missing usage is shown as unknown, never as zero; a sum that lacks some phases is shown as a lower bound (`≥`). Codex reports no cost. Speed and cost are separate columns and are never folded into a quality figure.
 
@@ -215,7 +218,7 @@ Product quality is scored by a black-box suite kept in a separate private reposi
 - Scoring happens in two fresh containers: the first runs `./setup.sh` and `./build.sh` with network access but without the tests; the second runs the tests with no network at all.
 - Results are reported as passed/total per category. There is no weighted total, so a strong category cannot hide a broken one.
 
-Without the private repository (`eval.path` in `benchmark.json`) the harness still works; runs are simply not scored. The usability and the visual design of the UI are judged by hand with the rubric in `acceptance/MANUAL_REVIEW.md`, using the published screenshots.
+Without the private repository (`eval.path` in `benchmark.json`) the harness still works; runs are simply not scored. The usability, the visual design of the UI and the creativity beyond the baseline are judged by hand with the rubric in `acceptance/MANUAL_REVIEW.md`, using the published screenshots.
 
 ## Publishing results
 
@@ -224,7 +227,7 @@ Results live in a separate public repository (`results.path` in `benchmark.json`
 `package` takes the final committed state of a run and:
 
 1. checks that the source does not contain the run's CLI login token, and refuses if it does;
-2. runs `./setup.sh` and `./build.sh` in a fresh container, then lets the product write its screenshots (`./evosim ui --screenshots`) on a virtual display;
+2. runs `./setup.sh` and `./build.sh` in a fresh container, then lets the product write its screenshots (`./evosim ui --screenshots`, PNG files and an optional `motion.gif` or `motion.webp`) on a virtual display;
 3. tests whether `dist/` really is self-contained, by running it on a bare Ubuntu 24.04 with no runtimes and no network;
 4. writes `results/<profile>/<track>/<run-id>/` with a readable summary, `report.json`, `source.zip`, `artifact.json` and `screenshots/`, and regenerates the results index.
 

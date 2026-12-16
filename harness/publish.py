@@ -108,9 +108,17 @@ def build_product(cfg, product, log, shots):
     return r['exit_code'] == 0 and (product / 'dist' / 'evosim').is_file()
 
 
+MOTION_NAMES = ('motion.gif', 'motion.webp')   # the one optional animation the contract allows
+
+
+def is_motion(head):
+    return head[:6] in (b'GIF87a', b'GIF89a') or (head[:4] == b'RIFF' and head[8:12] == b'WEBP')
+
+
 def collect_screenshots(shots, dest):
-    """Copy the product's PNG files into `dest` (main.png first) and return their names.
-    Only real PNG files of a sane size are taken; names are reduced to safe characters."""
+    """Copy the product's PNG files into `dest` (main.png first) and return their names, followed by
+    the optional animation (motion.gif or motion.webp). Only real image files of a sane size are taken;
+    names are reduced to safe characters."""
     shutil.rmtree(dest, ignore_errors=True)
     files = sorted((f for f in pathlib.Path(shots).glob('*.png') if f.is_file() and not f.is_symlink()),
                    key=lambda f: (f.name != 'main.png', f.name))
@@ -124,6 +132,16 @@ def collect_screenshots(shots, dest):
                 continue
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(f, dest / name); names.append(name)
+    for name in MOTION_NAMES:
+        f = pathlib.Path(shots) / name
+        if not f.is_file() or f.is_symlink() or not 0 < f.stat().st_size <= MAX_SCREENSHOT_BYTES:
+            continue
+        with open(f, 'rb') as h:
+            if not is_motion(h.read(12)):
+                continue
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(f, dest / name); names.append(name)
+        break
     return names
 
 
@@ -176,7 +194,7 @@ def run_readme(report, artifact, release_url, harness_url):
     ev = report['evaluation']; c = report['status_counts']
     lines = [f'# {report["profile"]} · {report["track"]} · {report["run_id"]}', '',
              f'One run of the [Evolution Agent Benchmark]({harness_url or "#"}): a coding agent builds an evolution '
-             'simulation from an empty project across 28 dependent tasks, with no human help.', '',
+             f'simulation from an empty project across {report["tasks_total"]} dependent tasks, with no human help.', '',
              core.table(['', ''], [
                  ['Model', ', '.join(report['reported_models']) or report['model'] or 'CLI default'],
                  ['Agent CLI', report['cli_version'] or report['cli']],
@@ -260,7 +278,8 @@ def index_readme(reports, harness_url, repo_url, analyses=()):
     body = core.comparison_markdown(reports).split('\n', 2)[2] if reports else '\nNo runs published yet.\n'
     lines = ['# Evolution Agent Benchmark: results', '',
              f'Published runs of the [Evolution Agent Benchmark]({harness_url or "#"}). Each coding agent, cloud or local, '
-             'gets the same 28 dependent tasks and has to build an evolution simulation from an empty project on its own. '
+             'gets the same dependent tasks (28 in version 1, 29 from version 2) and has to build an evolution simulation '
+             'from an empty project on its own. '
              'Quality is scored by a private black-box test suite the agents never see.', '',
              'This page is generated; do not edit it by hand.', '']
     if analyses:

@@ -1207,6 +1207,16 @@ def known_total(events,key):
     values=[e['usage'].get(key) for e in events];known=[v for v in values if v is not None]
     return (sum(known) if known else None),len(values)-len(known)
 
+SHOWCASE_TASK='TASK-029'   # free-choice task at the end: its time and cost are also shown on their own
+
+def showcase(state):
+    """Figures of the free-choice showcase task alone, so the core benchmark stays comparable without it."""
+    t=state['tasks'].get(SHOWCASE_TASK)
+    if not t:return None
+    ev=[e for e in state['events'] if e.get('task')==SHOWCASE_TASK]
+    return {'task':SHOWCASE_TASK,'status':t['status'],'phases':len(ev),'agent_seconds':round(sum(e.get('seconds',0) for e in ev),2),
+            'cost_usd':known_total(ev,'cost_usd')[0],'output_tokens':known_total(ev,'output_tokens')[0]}
+
 def summarize(meta,state):
     """Comparable figures for one run, derived only from run.json and state.json."""
     tasks=state['tasks'];events=state['events']
@@ -1250,6 +1260,7 @@ def summarize(meta,state):
             'phases_without_tokens':no_tokens,'phases_without_cost':no_cost,
             'phases_usage_estimated':sum(bool(e['usage'].get('estimated')) for e in events),
             'wall_seconds_agent_calls':round(state['spent_seconds'],2),
+            'showcase':showcase(state),
             'unreported_usage_warning':bool(no_tokens or no_cost)}
 
 def report(run):

@@ -3,7 +3,7 @@
 Build a 2-D raster simulation of climate, plants, herbivores and carnivores. Food availability leads to herbivore reproduction; predation supports carnivores but does not forcibly prevent extinction. Every lineage is subject to heritable traits, mutations, natural selection, and speciation. No pre-scripted equilibrium is required.
 
 ## Required behavior
-- Finite toroidal grid, cell-by-cell animal movement, wrap-aware perception and spatial lookup. User-configurable dimensions and initial populations.
+- Finite toroidal grid, cell-by-cell animal movement, wrap-aware perception and spatial lookup. User-configurable dimensions and initial populations, placed at random over the whole world. Animals keep moving through the world: they search, flee, hunt or wander, and do not stay where they were born.
 - Climate resembling latitudinal Earth zones with smooth torus seam, temperature and precipitation; seasons and weather vary over ticks and affect entities. Explain world topology compromise.
 - Plants consume environmental resources, grow, reproduce (asexual and/or pollination where applicable), mutate and form species; herbivores eat plants; carnivores eat herbivores. Organisms have traits including speed, strength, health, fertility and genetic behavior (e.g. aggression/risk). Lifespan, energy, nutrition, costs and reproduction controls are scientifically simplified but internally coherent.
 - Two-parent sexual reproduction for animals, inherited DNA and mutations; emergent new species via explicit stable species criterion. No forced anti-extinction mechanics.
@@ -24,5 +24,5 @@ Populations may collapse, and the goal is still a food chain in which plants, he
 1. Language, runtime, framework and UI technology: anything that runs in the benchmark container (Python 3, Rust and Node are installed).
 2. Spatial neighbor-search data structure (must respect torus and grid).
 3. DNA structure, inheritance, mutation, speciation protocol.
-4. Visual design of the UI. The benchmark publishes screenshots of it (`docs/CONTRACT.md`, `ui --screenshots`).
+4. Visual design of the UI. The benchmark publishes screenshots of it (`docs/CONTRACT.md`, `ui --screenshots`). Plain shapes are enough; small sprites of your own or animation are welcome but optional.
 Write ADRs for 1 to 3 with alternatives, tradeoffs, performance and test consequences.

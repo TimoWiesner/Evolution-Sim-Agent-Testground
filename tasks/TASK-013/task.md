@@ -13,13 +13,14 @@ The review passes only if every point is met and shown by a test or a recorded c
 - Animals move from cell to cell; the distance per tick is limited by the speed trait.
 - Moving costs energy, and moving faster or further costs more.
 - An animal heading for a target takes the shortest way, across an edge where that is shorter.
+- Animals with nothing of interest in sight still move: they search or wander. Test: in a world with only herbivores and no plants, and in a world with only carnivores, more than half of the animals change cell within 10 ticks.
 - One documented rule says whether several organisms may share a cell; it is applied everywhere.
 - The spatial index is kept up to date. Tests cover sensing and movement at the edges.
 
 ## Your decisions
 Decide these yourself and write down what you chose and why.
 
-- Movement when nothing interesting is in sight.
+- How animals search or wander when nothing interesting is in sight. Standing still is not the default (`docs/CONTRACT.md` section 5.5).
 - The cell-sharing rule.
 
 ## Not part of this task
