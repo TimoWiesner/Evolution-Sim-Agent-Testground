@@ -9,18 +9,26 @@ Work through the plan's steps in order. For each step:
 2. **Implement** the smallest change that makes them pass.
 3. **Green.** Run the new tests and the tests of the code you touched until they pass. Tidy up while they stay green.
 
-Run the whole test suite at least at the end; during the work, targeted tests are enough.
+A red test is the start of a step, not its end: go on until the step is green, then take the next step.
+
+During the work run targeted tests; run the whole test suite at the end, not at the start (it may contain long runs). If a command is still running, wait for it or keep working; it is never a reason to stop.
 
 Where test-first does not fit (documents and ADRs, drawing on screen, a long measurement), write the check right after the change and say so in the handoff. Logic behind a UI still gets its tests first.
 
 ## Rules for tests
-- A test proves its "Must have" point under the conditions the point names: with default parameters when it says so, through `./evosim` when it is about a command, with the real initial population instead of hand-placed organisms when the point is about the running simulation.
-- Never weaken, skip or delete a test to get green, and never special-case test inputs in product code. If an earlier test or a recorded value (for example a state hash) has to change, give the reason in the handoff.
-- Tests are deterministic: fixed seeds, no wall clock.
+A test counts only if it would fail without the behaviour. For each one, check:
+- **Both sides.** A threshold or limit is tested just below and at or above it; a rule that allows something is also tested where it must refuse.
+- **One rule at a time.** When several rules could cause the same outcome (no resources and no room, out of sight and out of reach), set the case up so that only the rule under test applies.
+- **Exact values.** Assert the expected energy, count, cause or position, not only "it changed" or a loose bound.
+- **Every case named.** All kinds, all causes, all counters the point lists, not one example.
+- **Real path.** The point's conditions: default parameters when it says so, through `./evosim` when it is about a command, the configured initial population when it names one, the simulation's own tick instead of calling a helper directly.
 
-## Deviations and blockers
-- Follow the plan. If a step turns out wrong, do what is right for the task and record the deviation and its reason in `implement-cycle<N>.md`.
-- If something cannot be done, report it as a blocker with what you tried. Never claim a test passes without running it.
+Never weaken, skip or delete a test to get green, and never special-case test inputs in product code. If an earlier test or a recorded value (for example a state hash) has to change, give the reason in the handoff. Tests are deterministic: fixed seeds, no wall clock.
+
+## Use the phase
+- The phase ends when every step of the plan is done and the "Done when" commands pass, or when the time limit is close. Stopping early with steps left is a failed phase, however honestly it is reported.
+- A failing criterion is work, not a blocker: find the cause from data (measure, log, write a small diagnostic), try more than one approach and keep the one that works. A blocker is only something you cannot change from the workspace (a missing system resource, a contradiction in the specification); record what you tried.
+- Follow the plan. If a step turns out wrong, do what is right for the task and record the deviation and its reason in `implement-cycle<N>.md`. Never claim a test passes without running it.
 
 ## Before the handoff
 - Run the "Done when" commands of the plan and record each command with its real exit status.

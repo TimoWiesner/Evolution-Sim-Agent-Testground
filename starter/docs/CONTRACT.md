@@ -86,6 +86,7 @@ The benchmark publishes these images next to those of other agents.
 - `seed`: integer.
 - `world.width`, `world.height`: grid size in cells, integers `>= 1`.
 - `initial.*`: number of individuals at tick 0, integers `>= 0`. Zero is valid for any of them.
+- Upper limits are your choice, if they are documented and allow at least 1,000 cells per side and 100,000 individuals per kind. A value above your limit is rejected like any invalid value (section 5.4).
 
 The initial individuals are placed at tick 0 by the seeded random number generator and spread over the whole world. Rules may prefer cells where a kind can live (for example no plants on polar ice), but placement must not follow the order of IDs, fill rows or blocks one after the other, or start every individual in one region.
 
