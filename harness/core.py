@@ -16,6 +16,8 @@ import time
 from contextlib import contextmanager
 
 BENCHMARK_VERSION = 2
+# Run ids carry the version, so a new version's runs never land in an earlier version's run or result folders.
+DEFAULT_RUN_ID = f'v{BENCHMARK_VERSION}-r1'
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PHASES = ('plan', 'implement', 'review')
 TRACKS = ('sequential','parallel','subagents')
@@ -94,7 +96,7 @@ def fingerprint(profile):
 
 class Run:
     """One benchmark run: <runs_root>/<profile>/<track>/<run_id>/."""
-    def __init__(self, name, track='sequential', run_id='r1', cfg=None, container=False, workers=None):
+    def __init__(self, name, track='sequential', run_id=DEFAULT_RUN_ID, cfg=None, container=False, workers=None):
         if track not in TRACKS: raise RuntimeError(f'Unknown track {track!r}')
         if not re.fullmatch(r'[A-Za-z0-9._-]+', run_id): raise RuntimeError(f'Invalid run id {run_id!r}')
         self.cfg = cfg or config()
@@ -1509,7 +1511,7 @@ def main():
         if name not in ('doctor','build-image','compare','publish'):
             q.add_argument('--profile',choices=sorted(cfg['profiles']),required=True,help='named CLI + model combination from benchmark.json')
             q.add_argument('--track',choices=TRACKS,default='sequential')
-            q.add_argument('--run-id',default='r1',help='distinguishes repeated runs of the same profile and track')
+            q.add_argument('--run-id',default=DEFAULT_RUN_ID,help=f'distinguishes repeated runs of the same profile and track (default {DEFAULT_RUN_ID})')
         if name in ('init','run'):
             q.add_argument('--no-container',action='store_true',help='run the agent directly on the host instead of in the sandbox container')
             q.add_argument('--workers',type=int,help='parallel track: agents working at the same time (default: "workers" of the profile); fixed for the whole run')

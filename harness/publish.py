@@ -314,9 +314,20 @@ def rebuild_index(results):
 
 # --- commands ----------------------------------------------------------------
 
+def check_destination(dest):
+    """Never overwrite a published result of another benchmark version."""
+    old = dest / 'report.json'
+    if old.is_file():
+        version = core.read(old).get('benchmark_version', 1)
+        if version != core.BENCHMARK_VERSION:
+            raise RuntimeError(f'{dest} holds a published result of benchmark version {version}; this harness is version '
+                               f'{core.BENCHMARK_VERSION}. Package this run under another --run-id.')
+
+
 def package(run):
     cfg = run.cfg; results = results_dir(cfg); state = core.read(run.state)
     name = slug(run); dest = results / 'results' / run.name / run.track / run.run_id
+    check_destination(dest)
     work = run.base / 'package'; shutil.rmtree(work, ignore_errors=True)
     product = work / 'product'; product.mkdir(parents=True)
     print(f'PACKAGE {name}', flush=True)

@@ -70,7 +70,7 @@ Run data is stored **outside this repository**, by default under `~/evo-runs` (`
   eval/             hidden test results and logs per completed task
 ```
 
-`--track` is `sequential` (default), `parallel` or `subagents`. `--run-id` defaults to `r1`; use another id to repeat a run.
+`--track` is `sequential` (default), `parallel` or `subagents`. `--run-id` defaults to `v2-r1`: the benchmark version and a counter, so runs and published results of different versions never share a folder. Use another id, for example `v2-r2`, to repeat a run.
 
 ## Commands
 
@@ -78,7 +78,7 @@ Run data is stored **outside this repository**, by default under `~/evo-runs` (`
 python3 run.py doctor
 python3 run.py build-image
 python3 run.py init    --profile local-qwen
-python3 run.py run     --profile local-qwen [--run-id r2] [--max-phases N] [--quiet] [--dry-run] [--refresh-login] [--no-eval]
+python3 run.py run     --profile local-qwen [--run-id v2-r2] [--max-phases N] [--quiet] [--dry-run] [--refresh-login] [--no-eval]
 python3 run.py report  --profile local-qwen
 python3 run.py evaluate --profile local-qwen           # score the current state again
 python3 run.py compare [--out DIR]
@@ -172,7 +172,7 @@ Agents choose language, architecture and UI themselves, but every product must e
 - `evosim ui --screenshots DIR` must write images of the real UI, which the results repository shows side by side.
 - `scenarios/demo.json` is the product's demo scenario; the README's demo command uses it.
 
-This makes products from different models testable with one black-box suite and packageable with one build step. Seven of the tasks carry the matching acceptance criteria.
+This makes products from different models testable with one black-box suite and packageable with one build step. Eleven of the 29 tasks carry the matching acceptance criteria.
 
 ## Tasks
 
@@ -229,7 +229,7 @@ Results live in a separate public repository (`results.path` in `benchmark.json`
 1. checks that the source does not contain the run's CLI login token, and refuses if it does;
 2. runs `./setup.sh` and `./build.sh` in a fresh container, then lets the product write its screenshots (`./evosim ui --screenshots`, PNG files and an optional `motion.gif` or `motion.webp`) on a virtual display;
 3. tests whether `dist/` really is self-contained, by running it on a bare Ubuntu 24.04 with no runtimes and no network;
-4. writes `results/<profile>/<track>/<run-id>/` with a readable summary, `report.json`, `source.zip`, `artifact.json` and `screenshots/`, and regenerates the results index.
+4. writes `results/<profile>/<track>/<run-id>/` (refusing to overwrite a result of another benchmark version) with a readable summary, `report.json`, `source.zip`, `artifact.json` and `screenshots/`, and regenerates the results index.
 
 `publish` commits and pushes the results repository and uploads each executable as a GitHub Release asset (needs the GitHub CLI `gh`). Nothing is pushed until you run it; `--dry-run` shows the commands.
 

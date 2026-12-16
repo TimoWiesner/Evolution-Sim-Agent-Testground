@@ -2,13 +2,14 @@
   "assessor": "",
   "date": "",
   "scores": {
-    "modularity": null,
-    "readability": null,
-    "simulation": null,
-    "genetics": null,
-    "ui": null,
+    "functional_coverage": null,
+    "architecture": null,
+    "correctness": null,
+    "performance": null,
+    "ux": null,
+    "visual_design": null,
     "creativity": null,
-    "reproducibility": null
+    "autonomy": null
   },
   "evidence": [],
   "notes": ""

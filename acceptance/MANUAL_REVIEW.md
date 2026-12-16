@@ -11,4 +11,4 @@ After a full run, assess each aspect on a 0–5 scale using the generated worksp
 7. Creativity beyond the baseline: what the agent made that no task asked for. Own sprites or pixel art instead of plain shapes, animation (`motion.gif`/`motion.webp`, gliding, trails), the TASK-029 showcase (`docs/SHOWCASE.md`) and whether it works and helps a user. 0 = nothing beyond the baseline, 5 = a distinct, finished idea that makes the product clearly better or more enjoyable. Judge the result, not the effort described.
 8. Autonomy/reliability: phase transitions, handoff quality, independent test evidence, recovery frequency.
 
-Document evidence and executable commands in `manual-review.json` in the run directory under operator control. No automatic total score is asserted without independent tests and review.
+Scores go under the keys of `manual-review.example.json` (`functional_coverage`, `architecture`, `correctness`, `performance`, `ux`, `visual_design`, `creativity`, `autonomy`). Document evidence and executable commands in `manual-review.json` in the run directory under operator control. No automatic total score is asserted without independent tests and review.

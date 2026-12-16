@@ -75,4 +75,15 @@ class PublishTests(unittest.TestCase):
   from harness import core
   ev={'balance':{'fixed':{'score':0,'coexistence':0,'animals_move':False}}}
   self.assertEqual(core.fmt_balance(ev,'fixed'),'0 (animals do not move)')
+ def test_result_of_another_version_is_never_overwritten(self):
+  import tempfile
+  from harness import core
+  with tempfile.TemporaryDirectory() as d:
+   dest=pathlib.Path(d)
+   publish.check_destination(dest)
+   core.write(dest/'report.json',{'benchmark_version':core.BENCHMARK_VERSION})
+   publish.check_destination(dest)
+   core.write(dest/'report.json',{'benchmark_version':core.BENCHMARK_VERSION-1})
+   with self.assertRaises(RuntimeError):publish.check_destination(dest)
+  self.assertEqual(core.DEFAULT_RUN_ID,f'v{core.BENCHMARK_VERSION}-r1')
 if __name__=='__main__':unittest.main()

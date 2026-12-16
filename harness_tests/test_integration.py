@@ -215,7 +215,7 @@ class Integration(Base):
   self.phase()
   self.assertEqual(len(list((self.run_.base/'handoff-archive').glob('*.json'))),1)
  def test_run_layout_and_metadata(self):
-  self.assertEqual(self.run_.base,pathlib.Path(self.tmp.name)/'runs'/'fake'/'sequential'/'r1')
+  self.assertEqual(self.run_.base,pathlib.Path(self.tmp.name)/'runs'/'fake'/'sequential'/core.DEFAULT_RUN_ID)
   meta=core.read(self.run_.meta)
   self.assertEqual((meta['profile'],meta['model'],meta['track'],meta['benchmark_version']),('fake','fake/model-a','sequential',2))
   self.assertIn('cpu_count',meta['host'])
@@ -251,10 +251,10 @@ class Integration(Base):
   self.assertEqual((r['profile'],r['model'],r['phases_attempted']),('fake','fake/model-a',1))
  def test_compare_lists_runs_and_keeps_unknown_distinct(self):
   self.phase();core.write(self.run_.state,self.s)
-  other=core.Run('fake',run_id='r2');core.init(other)
+  other=core.Run('fake',run_id='v2-r2');core.init(other)
   with patch('builtins.print'):
    rows=core.compare(self.run_.cfg)
-  self.assertEqual([r['run_id'] for r in rows],['r1','r2'])
+  self.assertEqual([r['run_id'] for r in rows],[core.DEFAULT_RUN_ID,'v2-r2'])
   self.assertEqual((rows[0]['reported_total_tokens'],rows[0]['phases_attempted'],rows[0]['finished']),(15,1,False))
   md=(self.run_.root/'comparison.md').read_text()
   self.assertIn('| sequential | fake | fake/model-a | 2 |',md)
@@ -289,7 +289,7 @@ class Integration(Base):
   row=core.summarize(core.read(self.run_.meta),self.s)
   self.assertEqual((row['evaluation']['label'],row['evaluations_failed']),('TASK-002',1))
   md=core.comparison_markdown([row])
-  self.assertIn('| sequential | fake | r1 | TASK-002 | 3/41 | 3/10 | 250.0 | — | — |',md)
+  self.assertIn(f'| sequential | fake | {core.DEFAULT_RUN_ID} | TASK-002 | 3/41 | 3/10 | 250.0 | — | — |',md)
   self.s['evaluations'][0]['balance']={'fixed':{'score':37,'coexistence':1/6},'demo':{'score':0,'missing':True}}
   md=core.comparison_markdown([core.summarize(core.read(self.run_.meta),self.s)])
   self.assertIn('| 250.0 | 37 (17%) | no demo |',md)
