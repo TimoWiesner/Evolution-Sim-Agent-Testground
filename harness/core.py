@@ -1372,6 +1372,7 @@ def fmt_balance(evaluation,which):
     b=((evaluation or {}).get('balance') or {}).get(which)
     if not b:return '—'
     if b.get('missing'):return 'no demo'
+    if b.get('animals_move') is False:return '0 (animals do not move)'
     notes=[f"{b[k]} of {b['runs']} runs {what}" for k,what in (('runs_failed','failed'),('runs_timed_out','over the time limit')) if b.get(k)]
     if b.get('score') is None:return f"— ({'; '.join(notes) or 'no runs'})"
     return f"{b['score']} ({b['coexistence']*100:.0f}%{''.join('; '+n for n in notes)})"

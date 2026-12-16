@@ -164,7 +164,7 @@ Codex runs without `--ephemeral` in this track, because its subagents need a sto
 
 Agents choose language, architecture and UI themselves, but every product must expose the same outside, defined in [`starter/docs/CONTRACT.md`](starter/docs/CONTRACT.md):
 
-- `./setup.sh` installs everything in a fresh container, `./evosim` runs the product, `./build.sh` produces a self-contained `dist/evosim`.
+- `./setup.sh` installs everything in the benchmark container (agents check it with a clean checkout), `./evosim` runs the product, `./build.sh` produces a self-contained `dist/evosim`.
 - `evosim run` takes a fixed set of flags and a few fixed configuration keys and writes a fixed result JSON (populations, species, births and deaths, a state hash, speed).
 - Runs must be deterministic per seed, a checkpoint resume must reproduce an uninterrupted run exactly, and extinct kinds must stay extinct.
 - The initial population is spread over the whole world, and animals keep moving. `evosim run --snapshot` writes every living organism's cell, so the hidden suite can check both from outside.
@@ -211,7 +211,7 @@ Token counts are normalised across CLIs: cached input is listed separately becau
 
 ### Hidden tests
 
-Product quality is scored by a black-box suite kept in a separate private repository, so agents cannot read it and it cannot leak into training data. It currently has 42 pass/fail checks in eight categories: contract conformance, determinism, checkpoints, ecology, robustness, performance, distributable and UI (start-up and screenshots).
+Product quality is scored by a black-box suite kept in a separate private repository, so agents cannot read it and it cannot leak into training data. It currently has 48 pass/fail checks in nine categories: contract conformance, determinism, checkpoints, ecology, movement (placement at tick 0, animals change cell, no teleport), robustness, performance, distributable and UI (start-up and screenshots). Benchmark version 1 was scored with 42 checks in eight categories.
 
 - The suite runs after every completed task, on the committed state, and only uses the interface contract. A check counts once the task that owns it is done.
 - Results are stored with the run and are **never shown to the agent**. They do not influence the run; a task still counts as done when the agent's own review passes. The gap between the two is part of what the benchmark shows.

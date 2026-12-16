@@ -71,4 +71,8 @@ class PublishTests(unittest.TestCase):
   from harness import core
   ev={'balance':{'demo':{'score':None,'coexistence':None,'runs':6,'runs_failed':0,'runs_timed_out':6}}}
   self.assertEqual(core.fmt_balance(ev,'demo'),'— (6 of 6 runs over the time limit)')
+ def test_balance_of_still_animals_is_shown_as_such(self):
+  from harness import core
+  ev={'balance':{'fixed':{'score':0,'coexistence':0,'animals_move':False}}}
+  self.assertEqual(core.fmt_balance(ev,'fixed'),'0 (animals do not move)')
 if __name__=='__main__':unittest.main()
