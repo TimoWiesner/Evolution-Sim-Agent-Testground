@@ -141,7 +141,7 @@ The initial individuals are placed at tick 0 by the seeded random number generat
 ```
 
 - `tick`: equals `tick_end` of the same run.
-- `organisms`: every living organism, sorted by `id`. `id` is the organism's unique ID (an integer or a string), the same ID in every run with the same configuration, seed and ticks. `kind` is `plant`, `herbivore` or `carnivore`. `x` in `0 .. width-1` and `y` in `0 .. height-1` are its cell.
+- `organisms`: every living organism, sorted by `id`. `id` is the organism's unique ID: either all IDs are integers (sorted numerically) or all are strings (sorted by Unicode code point, as plain string comparison does). An organism keeps its ID for its whole life, so runs with the same configuration and seed give it the same ID whatever their length, also when a run is continued with `--load`. `kind` is `plant`, `herbivore` or `carnivore`. `x` in `0 .. width-1` and `y` in `0 .. height-1` are its cell.
 - `max_step` (herbivores and carnivores only): the most cells this animal can move in one tick under its speed trait, measured with the distance of your grid. Between two consecutive ticks an animal changes its position by at most `max_step` in each axis, across the world's edges where that is shorter.
 
 ## 5. Required behaviour

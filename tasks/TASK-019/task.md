@@ -9,7 +9,7 @@ Make the simulation usable from the command line and produce the result file the
 ## Must have
 The review passes only if every point is met and shown by a test or a recorded command.
 
-- `./evosim run` implements the flags, result JSON, determinism and error behaviour of `docs/CONTRACT.md` sections 2, 4 and 5 (checkpoint flags excepted)
+- `./evosim run` implements the flags, result JSON, snapshot JSON, determinism and error behaviour of `docs/CONTRACT.md` sections 2, 4, 4.1 and 5 (checkpoint flags excepted). Animal movement (section 5.5) is built in TASK-013 and TASK-018 and only has to keep working here.
 - It runs without a display.
 - Exactly the requested number of ticks is simulated, also after everything is extinct; `--ticks 0` is valid.
 - Errors give exit status 2, a message on stderr and no result file.
