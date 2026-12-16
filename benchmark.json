@@ -3,6 +3,8 @@
   "runs_root": "~/evo-runs",
   "max_cycles": 3,
   "recovery_attempts": 1,
+  "implement_continuations": 3,
+  "continuation_min_seconds": 300,
   "max_run_seconds": 172800,
   "max_limit_wait_seconds": 21600,
   "max_refusals_in_a_row": 6,

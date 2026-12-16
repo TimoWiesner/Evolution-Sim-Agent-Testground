@@ -819,6 +819,7 @@ def handoff_valid(path,task,phase,cycle):
             if not isinstance(d[k],list):return False,'invalid list '+k
         if d['verdict'] not in (('PASS','FAIL') if phase=='review' else ('N/A',)):return False,'invalid verdict'
         if phase=='review' and d['verdict']=='FAIL' and not d['gaps']:return False,'FAIL requires gaps'
+        if phase=='implement' and not isinstance(d.get('complete'),bool):return False,'implement handoff needs complete (true or false)'
         return True,''
     except (OSError,ValueError,TypeError) as e:return False,str(e)
 
@@ -869,12 +870,24 @@ def time_note(seconds):
     return (f'TIME LIMIT: this phase is ended after {round(seconds/60)} minutes. Plan long test or simulation runs so that '
             f'they and the handoff fit in that time; a phase that is cut off counts as a timeout. ')
 
-def prompt_for(task,phase,cycle,w=None,sandbox=False,parallel=False,delegate=False,seconds=None):
+def part_name(cycle,part):
+    """Where the handoff of an earlier implement call of the same cycle is kept for the continuing call."""
+    return f'implement-cycle{cycle}.part{part}.json'
+
+def continuation_note(task,cycle,part,w):
+    if not part:return ''
+    d=w/'tasks'/task/'handoffs'
+    return (f'CONTINUATION {part}: an earlier IMPLEMENT call of this cycle ended with steps of the plan left ("complete": false). '
+            f'Its handoff is {d/part_name(cycle,part)}, its notes are in {d}/implement-cycle{cycle}.md. Go on where it stopped and do the '
+            f'remaining steps. Your handoff covers the whole cycle, the earlier calls included. ')
+
+def prompt_for(task,phase,cycle,w=None,sandbox=False,parallel=False,delegate=False,seconds=None,part=0):
     if w is None: w=pathlib.Path.cwd()
     w=pathlib.PurePosixPath(w) if sandbox else pathlib.Path(w).resolve()
     hand=w/'tasks'/task/'handoffs'/f'{phase}-cycle{cycle}.json'
     return (f'WORKSPACE ROOT (absolute): {w}\n'
-            + (SANDBOX_NOTE if sandbox else '') + (PARALLEL_NOTE if parallel else '') + (DELEGATION_NOTE if delegate else '') + time_note(seconds) +
+            + (SANDBOX_NOTE if sandbox else '') + (PARALLEL_NOTE if parallel else '') + (DELEGATION_NOTE if delegate else '') + time_note(seconds)
+            + continuation_note(task,cycle,part,w) +
             f'IMPORTANT: This is the ONLY code project root; do NOT access files outside it. '
             f'First verify files {w}/AGENTS.md and {w}/docs/STATE.md exist. '
             f'Use absolute paths when unsure. Fresh context; no prior conversation. '
@@ -885,6 +898,7 @@ def prompt_for(task,phase,cycle,w=None,sandbox=False,parallel=False,delegate=Fal
             f'Before returning, write a VALID UTF-8 JSON handoff to this ABSOLUTE file path: {hand}. '
             f'The handoff MUST include task_id, phase, cycle (integer), summary, changed_files, '
             f'decisions, tests, risks, next_steps, verdict, gaps. verdict N/A unless review (PASS or FAIL). '
+            + ('An IMPLEMENT handoff also needs complete: true only when every step of the plan is done and its "Done when" commands pass, false otherwise. ' if phase=='implement' else '') +
             f'Write honest results, even on failure. Create parent directory if necessary. '
             f'Persist relevant knowledge in docs. Do not commit, modify task.md/task.json, benchmark state or tools. '
             f'Do not start another phase.')
@@ -903,13 +917,22 @@ def error_class(r,ok,reason,integrity,check):
     if check['exit_code']!=0:return 'ACCEPTANCE_FAILURE'
     return None
 
-def phase_argv(run,task,phase,cycle,unsafe=False,files=()):
+def continues(cfg,ev):
+    """An implement call that reports steps left gets a further call in the same cycle while enough of the phase limit is left."""
+    return (ev.get('complete') is False and ev['continuation']<cfg.get('implement_continuations',0)
+            and ev['seconds_left']>=cfg.get('continuation_min_seconds',300))
+
+def phase_budget(run,task,ts):
+    """Seconds the next call of the task's current phase may take: continuing implement calls share one phase limit."""
+    return phase_timeout(run,task)-int(ts.get('implement_seconds',0) if ts.get('phase')=='implement' else 0)
+
+def phase_argv(run,task,phase,cycle,unsafe=False,files=(),seconds=None,part=0):
     """Full command for one phase: the CLI adapter plus prompt, wrapped for the container if used."""
-    timeout=phase_timeout(run,task);host,inside=run.place(task,phase)
+    timeout=seconds or phase_timeout(run,task);host,inside=run.place(task,phase)
     w=inside if run.container else host
     sub=run.track=='subagents'
     if phase=='merge':prompt=merge_prompt(task,cycle,files,w,sandbox=run.container,seconds=timeout)
-    else:prompt=prompt_for(task,phase,cycle,w,sandbox=run.container,parallel=run.track=='parallel',delegate=sub,seconds=timeout)
+    else:prompt=prompt_for(task,phase,cycle,w,sandbox=run.container,parallel=run.track=='parallel',delegate=sub,seconds=timeout,part=part)
     if run.container:
         return container_exec_argv(run,adapter(run.profile,True,sub)+[prompt],timeout,inside)
     return adapter(run.profile,unsafe,sub)+[prompt]
@@ -920,10 +943,10 @@ def log_file(run,label):
     while f.exists():n+=1;f=run.base/'logs'/f'{label}.try{n}.jsonl'
     return f
 
-def agent_call(run,task,phase,cycle,label,unsafe=False,live=True,files=()):
+def agent_call(run,task,phase,cycle,label,unsafe=False,live=True,files=(),seconds=None,part=0):
     """Run one fresh agent process for a phase and return the result of `cmd`."""
-    b=run.base;w=run.place(task,phase)[0];limit=phase_timeout(run,task)
-    argv=phase_argv(run,task,phase,cycle,unsafe,files);log=log_file(run,label)
+    b=run.base;w=run.place(task,phase)[0];limit=seconds or phase_timeout(run,task)
+    argv=phase_argv(run,task,phase,cycle,unsafe,files,limit,part);log=log_file(run,label)
     prefix=f'[{task}] ' if run.track=='parallel' else '';watch=server_watch(run.profile)
     if run.container:
         # The in-container `timeout` enforces the limit (exit 124); the outer limit is only a backstop.
@@ -963,8 +986,9 @@ def execute_phase(run,state,task,unsafe=False,live=True,lock=None):
     cfg=run.cfg;b=run.base;lock=lock or NoLock()
     with lock:
         ts=state['tasks'][task];phase=ts['phase'];cycle=ts['cycle'];recovery=ts['recovery']
+        part=ts.get('continuation',0) if phase=='implement' else 0;budget=phase_budget(run,task,ts)
     w=run.place(task,phase)[0]
-    label=f'{task}-{phase}-{cycle}-attempt{recovery}'
+    label=f'{task}-{phase}-{cycle}-attempt{recovery}'+(f'-cont{part}' if part else '')
     hand=w/'tasks'/task/'handoffs'/f'{phase}-cycle{cycle}.json'
     with lock:
         free=shutil.disk_usage(run.base).free/2**30;need=cfg.get('min_free_disk_gb',10)
@@ -972,6 +996,8 @@ def execute_phase(run,state,task,unsafe=False,live=True,lock=None):
     # Parallel workers share the container, so only the other tracks can start each phase with a clean one.
     if run.container:ensure_container(run,fresh=run.track!='parallel')
     repairs=repair_checkout(w)
+    # A continuing implement call reads the handoff of the call before it, so that one stays in the workspace.
+    if part and hand.exists():shutil.move(hand,hand.with_name(part_name(cycle,part)))
     archive_handoff(run,hand,label)
     # checkpoint before any agent process, survives power loss
     before=git(w,'rev-parse','HEAD')
@@ -981,7 +1007,7 @@ def execute_phase(run,state,task,unsafe=False,live=True,lock=None):
         with lock:note_infra(run,state,task,phase,cycle,{'kind':'server','detail':f'nothing answers on local port {down[0]}'},label)
         return False
     print(f'START {label} (cwd={w})',flush=True)
-    r=agent_call(run,task,phase,cycle,label,unsafe,live)
+    r=agent_call(run,task,phase,cycle,label,unsafe,live,seconds=budget,part=part)
     with lock:
         hand_ok,reason=handoff_valid(hand,task,phase,cycle)
         if refused(run,state,task,phase,cycle,label,r,hand_ok):
@@ -993,6 +1019,9 @@ def execute_phase(run,state,task,unsafe=False,live=True,lock=None):
         failure=error_class(r,hand_ok,reason,intact,chk)
         u=usage(run.cli,r['output']);record_usage(state,u);state['spent_seconds']+=r['seconds']
         ev={'task':task,'phase':phase,'cycle':cycle,'recovery':recovery,'exit_code':r['exit_code'],'seconds':r['seconds'],'handoff_valid':hand_ok,'handoff_error':reason,'external_check_exit':chk['exit_code'],'external_check_tail':chk['output'][-1200:],'usage':u,'passed':failure is None,'failure_class':failure,'timestamp':now()}
+        if phase=='implement':
+            ev['continuation']=part;ev['seconds_left']=max(0,round(budget-r['seconds']))
+            if hand_ok:ev['complete']=read(hand)['complete']
         ts['history'].append(ev);state['events'].append(ev)
         # Always capture agent edits in local git, even for failure; crucial for recovery diagnosis.
         repairs+=unlock_git(w)+ensure_local_git(w)
@@ -1006,6 +1035,8 @@ def execute_phase(run,state,task,unsafe=False,live=True,lock=None):
             # The files stay in the workspace and go into the next commit; the run must not end here.
             ev['commit']=None;ev['commit_error']=str(e)[:300];print('WARNING: phase commit failed:',ev['commit_error'],flush=True)
         if failure:
+            # A recovery call starts the phase again with its full time.
+            ts.pop('continuation',None);ts.pop('implement_seconds',None)
             if ts['recovery']<cfg['recovery_attempts']:
                 ts['recovery']+=1;print('RECOVERY pending',label,failure,reason,flush=True)
             else:
@@ -1014,7 +1045,13 @@ def execute_phase(run,state,task,unsafe=False,live=True,lock=None):
         else:
             ts['recovery']=0;ts['status']='ACTIVE';ts.pop('blocked_reason',None)
             if phase=='plan':ts['phase']='implement'
-            elif phase=='implement':ts['phase']='review'
+            elif phase=='implement':
+                ts['implement_seconds']=ts.get('implement_seconds',0)+r['seconds']
+                if continues(cfg,ev):
+                    ts['continuation']=part+1
+                    print('CONTINUE',label,f'handoff says steps are left; {fmt_time(ev["seconds_left"])} of the phase remain',flush=True)
+                else:
+                    ts.pop('continuation',None);ts.pop('implement_seconds',None);ts['phase']='review'
             else:
                 if read(hand)['verdict']=='PASS':
                     # A parallel task only counts as done once it is merged into the main line.
@@ -1219,6 +1256,13 @@ def showcase(state):
     return {'task':SHOWCASE_TASK,'status':t['status'],'phases':len(ev),'agent_seconds':round(sum(e.get('seconds',0) for e in ev),2),
             'cost_usd':known_total(ev,'cost_usd')[0],'output_tokens':known_total(ev,'output_tokens')[0]}
 
+def implement_counts(events):
+    """Runs from before the `complete` field (all of V1, the first V2 trials) have no such figures: unknown, not zero."""
+    impl=[e for e in events if e.get('phase')=='implement']
+    if not any('complete' in e for e in impl):return {'implement_calls':None,'implement_incomplete':None,'implement_continuations':None}
+    return {'implement_calls':len(impl),'implement_incomplete':sum(e.get('complete') is False for e in impl),
+            'implement_continuations':sum(bool(e.get('continuation')) for e in impl)}
+
 def summarize(meta,state):
     """Comparable figures for one run, derived only from run.json and state.json."""
     tasks=state['tasks'];events=state['events']
@@ -1253,6 +1297,8 @@ def summarize(meta,state):
             'blocked_review_gaps':blocked.count('review'),'blocked_errors':blocked.count('error'),'completed_ratio':round(counts['DONE']/len(tasks),4),
             'first_cycle_pass_ratio':round(sum(t['cycle']==1 for t in done)/len(done),4) if done else None,
             'phases_attempted':len(events),'phases_failed':sum(1 for e in events if e.get('failure_class')),'failure_classes':classes,
+            # Implement calls whose own handoff says steps of the plan are left, and the further calls the harness started for them.
+            **implement_counts(events),
             'operator_interventions':len(state.get('interventions',[])),
             'evaluation':next((e for e in reversed(state.get('evaluations',[])) if 'error' not in e),None),
             'evaluations_failed':sum('error' in e for e in state.get('evaluations',[])),
@@ -1353,6 +1399,11 @@ def fmt_count(v):
         if v>=limit:return f'{v/limit:.1f}{suffix}'
     return str(int(v)) if float(v).is_integer() else f'{v:.1f}'
 
+def fmt_left(r):
+    """Implement calls whose handoff reported steps left, of all implement calls, and the further calls started for them."""
+    if r.get('implement_calls') is None:return '—'
+    return f"{r['implement_incomplete']} of {r['implement_calls']} / {r['implement_continuations']}"
+
 def fmt_time(v):
     if v is None:return '—'
     m,s=divmod(int(round(v)),60);h,m=divmod(m,60)
@@ -1440,9 +1491,9 @@ def comparison_markdown(rows):
             [[r['profile'],r['run_id'],r['workers'],fmt_time(r['elapsed_seconds']),fmt_time(r['wall_seconds_agent_calls']),r['parallelism'] if r['parallelism'] is not None else '—',speedup(r),
               r['merges'],r['merge_conflicts'],r['merge_conflict_files'],r['merges_failed'],fmt_time(r['merge_agent_seconds'])] for r in par]))
     out+=['','## Every run','']
-    out.append(table(['Version','Track','Profile','Run','State','Done','Blocked','Phases','Failed','Interventions','Agent time','Tokens','Cost','Reported model','CLI','Isolation','Harness'],
+    out.append(table(['Version','Track','Profile','Run','State','Done','Blocked','Phases','Failed','Steps left / further calls','Interventions','Agent time','Tokens','Cost','Reported model','CLI','Isolation','Harness'],
         [[r['benchmark_version'],r['track'],r['profile'],r['run_id'],'finished' if r['finished'] else 'in progress',f"{r['status_counts']['DONE']}/{r['tasks_total']}",fmt_blocked(r),
-          r['phases_attempted'],r['phases_failed'],r['operator_interventions'],fmt_time(r['wall_seconds_agent_calls']),at_least(fmt_count(r['reported_total_tokens']),r.get('phases_without_tokens')),at_least(fmt_cost(r['reported_total_cost_usd']),r.get('phases_without_cost')),
+          r['phases_attempted'],r['phases_failed'],fmt_left(r),r['operator_interventions'],fmt_time(r['wall_seconds_agent_calls']),at_least(fmt_count(r['reported_total_tokens']),r.get('phases_without_tokens')),at_least(fmt_cost(r['reported_total_cost_usd']),r.get('phases_without_cost')),
           ', '.join(r['reported_models']) or '—',r['cli_version'] or r['cli'],r['isolation'],(r['harness_commit'] or '—')[:7]+('*' if (r['harness_commit'] or '').endswith('-dirty') else '')]
          for r in rows]))
     notes=[]
@@ -1536,7 +1587,7 @@ def main():
         for task in tasks:
             ts=st['tasks'][task];print('DRY RUN',task,ts['phase'],'cycle',ts['cycle'])
             if ts['phase']=='merge':print('git merge of the task checkout; an agent is called only on a conflict')
-            else:print(' '.join(phase_argv(run,task,ts['phase'],ts['cycle'],a.allow_unsafe)))
+            else:print(' '.join(phase_argv(run,task,ts['phase'],ts['cycle'],a.allow_unsafe,seconds=phase_budget(run,task,ts),part=ts.get('continuation',0))))
         if tasks and run.container:print('container:',' '.join(container_create_argv(run)))
         return
     if a.action=='init':print('Workspace:',init(run));return

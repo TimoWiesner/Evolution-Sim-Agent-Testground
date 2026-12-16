@@ -38,6 +38,6 @@ Never weaken, skip or delete a test to get green, and never special-case test in
 ## Required handoff
 The runner prompt specifies `tasks/<TASK-ID>/handoffs/<phase>-cycle<N>.json`. Write UTF-8 JSON containing:
 ```json
-{"task_id":"TASK-001","phase":"implement","cycle":1,"summary":"...","changed_files":[],"decisions":[],"tests":[{"command":"...","exit_code":0,"notes":"..."}],"risks":[],"next_steps":[],"verdict":"N/A","gaps":[]}
+{"task_id":"TASK-001","phase":"implement","cycle":1,"summary":"...","changed_files":[],"decisions":[],"tests":[{"command":"...","exit_code":0,"notes":"..."}],"risks":[],"next_steps":[],"verdict":"N/A","gaps":[],"complete":true}
 ```
-Use actual ID/cycle; `verdict` is only `PASS` or `FAIL` for REVIEW; for other phases `N/A`. `tests` lists the commands you actually ran, with their real exit status. JSON file must exist even on failure; record facts rather than inventing. All findings must survive fresh context. Do not edit orchestration state or commit yourself; the runner commits each phase.
+Use actual ID/cycle; `verdict` is only `PASS` or `FAIL` for REVIEW; for other phases `N/A`. `complete` is `true` only when every step of the plan is done and its "Done when" commands pass, `false` otherwise. `tests` lists the commands you actually ran, with their real exit status. JSON file must exist even on failure; record facts rather than inventing. All findings must survive fresh context. Do not edit orchestration state or commit yourself; the runner commits each phase.

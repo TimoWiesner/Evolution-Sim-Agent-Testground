@@ -205,6 +205,7 @@ def run_readme(report, artifact, release_url, harness_url):
                  ['Tasks done', f'{c["DONE"]} of {report["tasks_total"]} ({core.fmt_blocked(report)} blocked)'],
                  ['Passed review in first cycle', core.fmt_pct(report['first_cycle_pass_ratio'])],
                  ['Phases attempted / failed', f'{report["phases_attempted"]} / {report["phases_failed"]}'],
+                 ['Implement calls with steps left / further calls', core.fmt_left(report)],
                  ['Operator interventions', report['operator_interventions']],
                  ['Agent time', core.fmt_time(report['wall_seconds_agent_calls'])],
                  ['Tokens (fresh input / cached input / output)',

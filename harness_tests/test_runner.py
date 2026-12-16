@@ -1,5 +1,6 @@
 import unittest, tempfile, json, pathlib, sys
 from harness.core import specs, initial_state, ready, handoff_valid, adapter, usage, config, resolve_profile, choose_ready
+from harness import core
 class RunnerTests(unittest.TestCase):
  def test_task_graph(self):
   sp=specs();self.assertEqual(len(sp),29)
@@ -21,6 +22,22 @@ class RunnerTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    p=pathlib.Path(d)/'x.json';p.write_text(json.dumps({'task_id':'TASK-001','phase':'review','cycle':1,'summary':'ok','changed_files':[],'decisions':[],'tests':[],'risks':[],'next_steps':[],'verdict':'FAIL','gaps':['missing']}))
    self.assertTrue(handoff_valid(p,'TASK-001','review',1)[0]);self.assertFalse(handoff_valid(p,'TASK-001','review',2)[0])
+   d=json.loads(p.read_text());d.update(phase='implement',verdict='N/A');p.write_text(json.dumps(d))
+   self.assertIn('complete',handoff_valid(p,'TASK-001','implement',1)[1])
+   for bad in ('yes',None):
+    d['complete']=bad;p.write_text(json.dumps(d));self.assertFalse(handoff_valid(p,'TASK-001','implement',1)[0])
+   d['complete']=False;p.write_text(json.dumps(d));self.assertTrue(handoff_valid(p,'TASK-001','implement',1)[0])
+ def test_prompt_names_complete_and_continuation(self):
+  p=core.prompt_for('TASK-001','implement',2,'/tmp',seconds=1200,part=2)
+  self.assertIn('complete: true only when',p);self.assertIn('CONTINUATION 2:',p);self.assertIn('/tmp/tasks/TASK-001/handoffs/implement-cycle2.part2.json',p)
+  self.assertIn('after 20 minutes',p)
+  for phase in ('plan','review'):self.assertNotIn('complete: true',core.prompt_for('TASK-001',phase,1,'/tmp'))
+  self.assertNotIn('CONTINUATION',core.prompt_for('TASK-001','implement',1,'/tmp'))
+ def test_runs_without_complete_field_have_unknown_counts(self):
+  self.assertIsNone(core.implement_counts([{'phase':'implement'},{'phase':'plan'}])['implement_calls'])
+  self.assertEqual(core.fmt_left({'implement_calls':None}),'—')
+  c=core.implement_counts([{'phase':'implement','complete':False,'continuation':0},{'phase':'implement','complete':True,'continuation':1}])
+  self.assertEqual(c,{'implement_calls':2,'implement_incomplete':1,'implement_continuations':1})
  def test_every_profile_has_an_adapter(self):
   cfg=config()
   for name in cfg['profiles']:

@@ -101,7 +101,7 @@ python3 run.py unblock --profile local-qwen --task TASK-005 --phase implement --
 - Clean phases: in the sequential and subagent tracks the container is restarted before every phase, so no process of an earlier phase is still running; files and installed packages stay. The container is limited to 16 GB of memory (`container.memory`).
 - Repairs: before each phase the harness removes stale Git lock files and Git remotes and restores changed benchmark files in the workspace; this is stored as `repairs` in the phase's event.
 
-Tasks are worked in a fixed order (started tasks first, then the lowest ready task ID), so every profile sees the same sequence. A failed phase is retried once; after that the task is `BLOCKED` and independent tasks continue. A failed review sends the task back to PLAN, up to three cycles.
+Tasks are worked in a fixed order (started tasks first, then the lowest ready task ID), so every profile sees the same sequence. A failed phase is retried once; after that the task is `BLOCKED` and independent tasks continue. A failed review sends the task back to PLAN, up to three cycles. An IMPLEMENT call whose handoff says steps of the plan are left (`"complete": false`) is continued by up to three further calls inside the same phase time limit (see `docs/HARNESS.md`).
 
 ## Tracks
 
@@ -201,6 +201,7 @@ Reports and the comparison give, per run:
 
 - tasks done and blocked, and the share of done tasks that passed review in the first cycle
 - phases attempted and failed, by failure class (`HANDOFF_INVALID`, `CLI_FAILURE`, `TIMEOUT`, `ACCEPTANCE_FAILURE`, `INFRA_INTEGRITY`)
+- implement calls that ended with plan steps left by the model's own account, and the further calls the harness started for them
 - operator interventions (`unblock`)
 - agent wall time
 - tokens split into fresh input, cached input and output, and cost, where the CLI reports them

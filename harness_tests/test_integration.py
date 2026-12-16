@@ -18,7 +18,7 @@ if match:
  path=pathlib.Path.cwd()/'tasks'/task/'handoffs'/f'{phase}-cycle{cycle}.json'
  if os.getenv('FAKE_MISSING')!='1':
   path.parent.mkdir(parents=True,exist_ok=True)
-  path.write_text(json.dumps({'task_id':task,'phase':phase,'cycle':cycle,'summary':'completed','changed_files':[],'decisions':[],'tests':[],'risks':[],'next_steps':[],'verdict':'PASS' if phase=='review' else 'N/A','gaps':[]}))
+  path.write_text(json.dumps({'task_id':task,'phase':phase,'cycle':cycle,'summary':'completed','changed_files':[],'decisions':[],'tests':[],'risks':[],'next_steps':[],'verdict':'PASS' if phase=='review' else 'N/A','gaps':[],**({'complete':os.getenv('FAKE_INCOMPLETE')!='1'} if phase=='implement' else {})}))
   state=pathlib.Path.cwd()/'docs'/'STATE.md'
   if phase=='merge':
    if os.getenv('FAKE_BAD_MERGE')!='1':state.write_text('merged\\n')
@@ -82,6 +82,39 @@ class Integration(Base):
   with patch.object(core,'git',broken):self.assertTrue(self.phase())
   ev=self.s['events'][0];self.assertIsNone(ev['commit']);self.assertIn('disk full',ev['commit_error'])
   self.assertTrue(self.phase());self.assertTrue(self.s['events'][1]['commit'])
+ def test_implement_with_steps_left_is_continued_within_the_phase_limit(self):
+  t=self.s['tasks']['TASK-001'];hand=self.w/'tasks/TASK-001/handoffs'
+  self.assertTrue(self.phase())
+  with patch.dict(os.environ,{'FAKE_INCOMPLETE':'1'}):
+   for part in (1,2,3):
+    self.assertTrue(self.phase());self.assertEqual((t['phase'],t['continuation']),('implement',part))
+    argv=core.phase_argv(self.run_,'TASK-001','implement',1,seconds=core.phase_budget(self.run_,'TASK-001',t),part=part)
+    self.assertIn(f'CONTINUATION {part}:',argv[-1]);self.assertIn(core.part_name(1,part),argv[-1])
+   self.assertTrue(self.phase())
+  self.assertEqual(t['phase'],'review');self.assertNotIn('continuation',t);self.assertNotIn('implement_seconds',t)
+  self.assertEqual(sorted(f.name for f in hand.glob('implement-cycle1.part*.json')),[core.part_name(1,n) for n in (1,2,3)])
+  self.assertEqual([e['continuation'] for e in self.s['events'] if e['phase']=='implement'],[0,1,2,3])
+  logs=sorted(f.name for f in (self.run_.base/'logs').glob('TASK-001-implement-*'))
+  self.assertEqual(logs,['TASK-001-implement-1-attempt0-cont1.jsonl','TASK-001-implement-1-attempt0-cont2.jsonl','TASK-001-implement-1-attempt0-cont3.jsonl','TASK-001-implement-1-attempt0.jsonl'])
+  r=core.summarize(core.read(self.run_.meta),self.s)
+  self.assertEqual((r['implement_calls'],r['implement_incomplete'],r['implement_continuations']),(4,4,3))
+  self.assertEqual(core.fmt_left(r),'4 of 4 / 3')
+ def test_complete_implement_and_short_remaining_time_go_to_review(self):
+  t=self.s['tasks']['TASK-001']
+  self.assertTrue(self.phase());self.assertTrue(self.phase())
+  self.assertEqual(t['phase'],'review');self.assertIs(self.s['events'][-1]['complete'],True)
+  t.update(phase='implement')
+  t['implement_seconds']=core.phase_timeout(self.run_,'TASK-001')-self.run_.cfg['continuation_min_seconds']+5
+  with patch.dict(os.environ,{'FAKE_INCOMPLETE':'1'}):self.assertTrue(self.phase())
+  self.assertEqual(t['phase'],'review');self.assertNotIn('continuation',t)
+  self.assertLess(self.s['events'][-1]['seconds_left'],self.run_.cfg['continuation_min_seconds'])
+ def test_failed_continuation_gets_a_fresh_recovery_call(self):
+  t=self.s['tasks']['TASK-001'];self.assertTrue(self.phase())
+  with patch.dict(os.environ,{'FAKE_INCOMPLETE':'1'}):self.assertTrue(self.phase())
+  self.assertEqual(t['continuation'],1)
+  with patch.dict(os.environ,{'FAKE_MISSING':'1'}):self.phase()
+  self.assertEqual((t['phase'],t['recovery']),('implement',1));self.assertNotIn('continuation',t);self.assertNotIn('implement_seconds',t)
+  self.assertEqual(core.phase_budget(self.run_,'TASK-001',t),core.phase_timeout(self.run_,'TASK-001'))
  def test_missing_handoff_recovery_and_block(self):
   with patch.dict(os.environ,{'FAKE_MISSING':'1'}):
    self.phase()
