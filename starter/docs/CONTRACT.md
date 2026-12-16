@@ -49,7 +49,7 @@ evosim run --load FILE   --ticks N --out FILE            [--sample-every K] [--s
 evosim batch --config FILE --seeds 1,2,3 --ticks N --out-dir DIR
 ```
 
-Runs the configuration once per seed and writes `DIR/seed-<seed>.json` for each (same schema as `run`) plus `DIR/summary.json` (your own format). Further sweep options are your design.
+Runs the configuration once per seed and writes, creating `DIR` and its parent directories if they do not exist, `DIR/seed-<seed>.json` for each (same schema as `run`) plus `DIR/summary.json` (your own format). Further sweep options are your design.
 
 ### `evosim ui`
 

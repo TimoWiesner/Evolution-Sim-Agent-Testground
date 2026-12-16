@@ -30,8 +30,8 @@ A profile is a named combination of CLI, model and settings in `benchmark.json`.
 
 ```json
 "profiles": {
-  "claude-opus":   { "cli": "claude", "model": "opus" },
-  "claude-sonnet": { "cli": "claude", "model": "sonnet" },
+  "claude-opus":   { "cli": "claude", "model": "claude-opus-5-5" },
+  "claude-sonnet": { "cli": "claude", "model": "claude-sonnet-5-5" },
   "gpt-luna":      { "cli": "codex", "model": "gpt-6-luna" },
   "local-qwen":    { "cli": "opencode", "model": "llama.cpp/qwen3.6-35b-a3b", "phase_timeout_seconds": 7200 }
 }
