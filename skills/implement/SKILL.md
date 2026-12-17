@@ -9,7 +9,7 @@ Work through the plan's steps in order. For each step:
 2. **Implement** the smallest change that makes them pass.
 3. **Green.** Run the new tests and the tests of the code you touched until they pass. Tidy up while they stay green.
 
-A red test is the start of a step, not its end: go on until the step is green, then take the next step.
+A red test is the start of a step, not its end: go on until the step is green, then take the next step. Never end a call with red tests you wrote and no attempt to make them pass. If you find red tests from an earlier call, make them pass before writing new ones.
 
 During the work run targeted tests; run the whole test suite at the end, not at the start (it may contain long runs). If a command is still running, wait for it or keep working; it is never a reason to stop.
 

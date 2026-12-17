@@ -879,7 +879,8 @@ def continuation_note(task,cycle,part,w):
     d=w/'tasks'/task/'handoffs'
     return (f'CONTINUATION {part}: an earlier IMPLEMENT call of this cycle ended with steps of the plan left ("complete": false). '
             f'Its handoff is {d/part_name(cycle,part)}, its notes are in {d}/implement-cycle{cycle}.md. Go on where it stopped and do the '
-            f'remaining steps. Your handoff covers the whole cycle, the earlier calls included. ')
+            f'remaining steps. If tests written earlier are red, first make them pass by changing the product, then go on. '
+            f'Your handoff covers the whole cycle, the earlier calls included. ')
 
 def prompt_for(task,phase,cycle,w=None,sandbox=False,parallel=False,delegate=False,seconds=None,part=0):
     if w is None: w=pathlib.Path.cwd()

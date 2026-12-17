@@ -31,6 +31,7 @@ class RunnerTests(unittest.TestCase):
   p=core.prompt_for('TASK-001','implement',2,'/tmp',seconds=1200,part=2)
   self.assertIn('complete: true only when',p);self.assertIn('CONTINUATION 2:',p);self.assertIn('/tmp/tasks/TASK-001/handoffs/implement-cycle2.part2.json',p)
   self.assertIn('after 20 minutes',p)
+  self.assertIn('If tests written earlier are red, first make them pass by changing the product',p)
   for phase in ('plan','review'):self.assertNotIn('complete: true',core.prompt_for('TASK-001',phase,1,'/tmp'))
   self.assertNotIn('CONTINUATION',core.prompt_for('TASK-001','implement',1,'/tmp'))
  def test_runs_without_complete_field_have_unknown_counts(self):
