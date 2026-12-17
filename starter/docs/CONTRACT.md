@@ -150,7 +150,7 @@ The initial individuals are placed at tick 0 by the seeded random number generat
 1. **Determinism.** On the same machine and build, the same configuration, seed and ticks give identical `final`, `totals`, `series` and `state_hash`. Different seeds give different `state_hash` values.
 2. **Checkpoints.** Running `A` ticks with `--save`, then `--load` and `B` more ticks, gives the same `final`, `totals` and `state_hash` as one uninterrupted run of `A + B` ticks.
 3. **No replenishment.** A kind whose count reaches zero stays at zero. With `initial.plants = 0`, herbivores and then carnivores die out.
-4. **Errors.** Invalid arguments, an unreadable or invalid configuration (wrong type, missing fixed key, value out of range) or an invalid checkpoint give exit status 2, a message on stderr and no result file. Success is exit status 0; extinction is not an error.
+4. **Errors.** Invalid arguments, an unreadable or invalid configuration (wrong type, missing fixed key, value out of range) or an invalid checkpoint (missing, empty, truncated, of another format version, failing its own integrity check or not decodable) give exit status 2, a message on stderr and no result file. A checkpoint edited by hand so that it still passes these checks need not be detected. Success is exit status 0; extinction is not an error.
 5. **Animals move.** Herbivores and carnivores move from cell to cell during the whole run, also when nothing of interest is in sight (they search or wander). Standing still is a choice an animal may make for a while, not the rule.
 6. **Clean output.** Nothing but the documented JSON is printed to stdout by `version`; logs go to stderr.
 

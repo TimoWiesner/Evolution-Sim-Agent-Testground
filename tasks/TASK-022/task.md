@@ -12,7 +12,7 @@ The review passes only if every point is met and shown by a test or a recorded c
 - `./evosim run --save/--load` follow `docs/CONTRACT.md`: a resumed run reproduces the `state_hash`, `final` and `totals` of an uninterrupted run
 - A checkpoint contains everything: organisms with genomes, world, climate and weather, clock, generator state, species records and the birth/death counters.
 - The file carries a format version.
-- A missing, damaged, truncated or wrong-version file gives exit status 2 and no result file.
+- A missing, damaged, truncated or wrong-version file gives exit status 2 and no result file. Damaged means the file is not what the program wrote: its bytes fail the file's own integrity check, or they cannot be decoded. A file someone edited by hand and gave a matching checksum counts as a valid checkpoint; the program need not detect it.
 - Tests compare an uninterrupted run with save-and-resume for at least two split points, including a save at tick 0.
 
 ## Your decisions
